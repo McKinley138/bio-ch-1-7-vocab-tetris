@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glencoe Biology (Ch. 1–7): Bio-Tetri-Drop Challenge</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --text-color: #2c3e50;
+            --accent-blue: #1b4f72;
+            --light-blue: #2980b9;
+            --error-red: #e74c3c;
+            --gold: #d4af37;
+            --success-green: #27ae60;
+        }
+
+        html, body {
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+            user-select: none;
+        }
+
+        /* --- OVERLAYS --- */
+        .screen-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.92);
+            color: white;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        #start-screen {
+            display: flex;
+            background: linear-gradient(135deg, #1b4f72, #1e8449);
+        }
+
+        .name-input {
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            border: none;
+            margin: 18px;
+            width: 320px;
+            max-width: 85%;
+            text-align: center;
+            outline: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        /* --- CERTIFICATE STYLE --- */
+        #certificate {
+            display: none;
+            background: white;
+            color: #333;
+            width: 850px;
+            max-width: 95%;
+            padding: 32px;
+            border: 15px double var(--gold);
+            border-radius: 10px;
+            box-shadow: 0 0 35px rgba(0,0,0,0.6);
+            position: relative;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .cert-title {
+            font-family: 'Georgia', serif;
+            font-size: 2.6rem;
+            color: #b8860b;
+            margin-bottom: 8px;
+        }
+
+        .cert-name {
+            font-size: 2.3rem;
+            font-style: italic;
+            border-bottom: 2px solid #333;
+            display: inline-block;
+            margin: 10px 0;
+            padding: 0 40px;
+            font-family: 'Brush Script MT', cursive;
+        }
+
+        .cert-text {
+            font-size: 1.15rem;
+            line-height: 1.55;
+            margin: 12px 0;
+        }
+
+        .cert-badge-time {
+            display: inline-block;
+            background: #eaf2f8;
+            border: 2px solid var(--accent-blue);
+            color: var(--accent-blue);
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 8px 0 14px 0;
+        }
+
+        .instruction-box {
+            background: #fff3cd;
+            color: #856404;
+            padding: 14px 20px;
+            border-radius: 10px;
+            border: 1px solid #ffeeba;
+            margin-top: 20px;
+            font-weight: bold;
+            font-size: 1.05rem;
+            max-width: 850px;
+        }
+
+        /* --- HUD & MAIN LAYOUT --- */
+        #mistake-counter {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: white;
+            border: 3px solid var(--error-red);
+            color: var(--error-red);
+            padding: 8px 18px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            z-index: 2500;
+            pointer-events: none;
+            display: none;
+        }
+
+        .main-content {
+            width: 960px;
+            max-width: 97%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+            margin-bottom: 40px;
+        }
+
+        #header {
+            text-align: center;
+            padding: 14px 20px;
+            background: white;
+            width: 100%;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-radius: 0 0 20px 20px;
+            box-sizing: border-box;
+        }
+
+        #header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--accent-blue);
+        }
+
+        #level-desc {
+            margin: 6px 0;
+            font-size: 0.96rem;
+        }
+
+        .stats {
+            font-size: 1.08rem;
+            font-weight: bold;
+            margin-top: 6px;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .speed-pill {
+            background: #eaf2f8;
+            color: var(--accent-blue);
+            border: 1px solid #aed6f1;
+            border-radius: 14px;
+            padding: 2px 12px;
+            font-size: 0.92rem;
+        }
+
+        .speed-pill.fast-mode {
+            background: #fadbd8;
+            color: #922b21;
+            border-color: #e74c3c;
+        }
+
+        /* --- BUTTONS --- */
+        button {
+            padding: 14px 28px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            margin-top: 18px;
+            transition: background 0.15s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        button:hover {
+            background: #219653;
+        }
+
+        /* --- TETRIS STAGE --- */
+        .tetris-wrapper {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 14px;
+        }
+
+        .tetris-clue-banner {
+            width: 100%;
+            max-width: 880px;
+            background: white;
+            border: 3px solid var(--accent-blue);
+            border-radius: 12px;
+            padding: 12px 16px;
+            box-sizing: border-box;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            margin-bottom: 10px;
+        }
+
+        .tetris-clue-banner.finale-banner {
+            border-color: #c0392b;
+            background: #fff9f8;
+        }
+
+        .tetris-clue-label {
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--light-blue);
+        }
+
+        .tetris-clue-text {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin-top: 4px;
+        }
+
+        .tetris-status-bar {
+            min-height: 22px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            margin-bottom: 8px;
+            color: var(--accent-blue);
+            text-align: center;
+        }
+
+        .tetris-stage {
+            background: #17202a;
+            padding: 10px;
+            border-radius: 14px;
+            box-shadow: 0 8px 22px rgba(0,0,0,0.25);
+            width: 100%;
+            max-width: 880px;
+            box-sizing: border-box;
+        }
+
+        .tetris-grid {
+            display: grid;
+            grid-template-rows: repeat(10, 44px);
+            gap: 3px;
+            width: 100%;
+            background: #0f161e;
+            padding: 4px;
+            box-sizing: border-box;
+            border-radius: 8px;
+        }
+
+        .t-cell {
+            border-radius: 5px;
+            background: #1c2833;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.69rem;
+            color: white;
+            text-align: center;
+            padding: 3px;
+            box-sizing: border-box;
+            border: 1px solid #253444;
+            overflow: hidden;
+            overflow-wrap: break-word;
+            line-height: 1.1;
+        }
+
+        .t-cell.col-beam {
+            background: #223548;
+            border-color: #345675;
+        }
+
+        .t-cell.ghost {
+            border: 2px dashed rgba(255, 255, 255, 0.55);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .t-cell.active-core {
+            background: #f39c12;
+            color: #1b2631;
+            border: 2px solid #fff3cd;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.55);
+            font-size: 0.72rem;
+            line-height: 1.12;
+        }
+
+        .t-cell.locked-0 { background: #689f38; border-color: #aed581; }
+        .t-cell.locked-1 { background: #0288d1; border-color: #81d4fa; }
+        .t-cell.locked-2 { background: #ef6c00; border-color: #ffcc80; }
+        .t-cell.locked-3 { background: #7cb342; border-color: #c5e1a5; }
+        .t-cell.locked-4 { background: #0097a7; border-color: #80deea; }
+        .t-cell.locked-5 { background: #d84315; border-color: #ffab91; }
+        .t-cell.locked-6 { background: #8e44ad; border-color: #d2b4de; }
+        .t-cell.locked-rubble { background: #566573; border-color: #808b96; color: #d5d8dc; }
+
+        .tetris-bins {
+            display: grid;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .t-bin {
+            padding: 8px 4px;
+            border-radius: 7px;
+            text-align: center;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #1b2631;
+            line-height: 1.15;
+            border: 2px solid transparent;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 54px;
+            overflow-wrap: break-word;
+        }
+
+        .t-bin.bin-0 { background: #dcedc8; border-color: #8bc34a; }
+        .t-bin.bin-1 { background: #b3e5fc; border-color: #03a9f4; }
+        .t-bin.bin-2 { background: #ffe0b2; border-color: #ff9800; }
+        .t-bin.bin-3 { background: #e6ee9c; border-color: #9e9d24; }
+        .t-bin.bin-4 { background: #b2ebf2; border-color: #00acc1; }
+        .t-bin.bin-5 { background: #ffccbc; border-color: #ff7043; }
+        .t-bin.bin-6 { background: #ebdef0; border-color: #9b59b6; }
+
+        .t-bin.bin-targeted {
+            box-shadow: 0 0 0 3px #f1c40f;
+            background: #fffde7;
+        }
+
+        .tetris-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .t-ctrl-btn {
+            margin-top: 0;
+            padding: 10px 15px;
+            font-size: 0.92rem;
+            background: var(--accent-blue);
+            color: white;
+            border-radius: 8px;
+        }
+
+        .t-ctrl-btn:hover {
+            background: #154360;
+        }
+
+        .t-ctrl-btn.drop-btn {
+            background: #27ae60;
+        }
+
+        .t-ctrl-btn.drop-btn:hover {
+            background: #219653;
+        }
+
+        .tetris-legend {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #455a64;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .t-cell {
+                font-size: 0.56rem;
+            }
+            .t-bin {
+                font-size: 0.58rem;
+                min-height: 48px;
+            }
+            .tetris-grid {
+                grid-template-rows: repeat(10, 38px);
+            }
+            #mistake-counter {
+                top: auto;
+                bottom: 10px;
+                right: 10px;
+                font-size: 0.95rem;
+                padding: 6px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen-overlay">
+        <h1>🧬 Glencoe Biology (Ch. 1–7): Bio-Tetri-Drop</h1>
+        <p style="font-size: 1.15rem; max-width: 680px; line-height: 1.5;">
+            Conquer 7 Tetri-Drop levels covering <b>Glencoe Biology Chapters 1–7</b>—from the Scientific Method, Ecology, Biomes, Populations, and Biodiversity to Biochemistry and Cell Structure—then survive the high-speed <b>Level 8 Grand Finale</b> combining all 7 chapters!
+        </p>
+        <p style="font-size: 1rem; max-width: 650px; color: #d5f5e3;">
+            If you hit the mistake limit or top out the board, you must repeat that level. Your Certificate will record your <b>number of trials per level</b> and <b>total elapsed time</b>.
+        </p>
+        <p>Please enter your <b style="color: #ffcc80;">First Name and Last Initial</b> (e.g., Jordan M.):</p>
+        <input type="text" id="student-name-input" class="name-input" placeholder="First Name Last Initial" onkeydown="if(event.key==='Enter') beginGame();">
+        <button id="start-btn" onclick="beginGame()">Start Challenge ➔</button>
+    </div>
+
+    <div id="mistake-counter">Mistakes: 0 / 4</div>
+
+    <div class="main-content" id="main-content">
+        <div id="header">
+            <h1 id="level-title">Level 1</h1>
+            <p id="level-desc"></p>
+            <div class="stats">
+                <span>Progress: <span id="score">0</span> / <span id="total">0</span></span>
+                <span>Trial #<span id="trial-num">1</span></span>
+                <span id="speed-pill" class="speed-pill">Speed: Standard</span>
+            </div>
+        </div>
+
+        <div id="game-area" style="width: 100%;"></div>
+    </div>
+
+    <!-- NEXT LEVEL SCREEN -->
+    <div id="next-level-screen" class="screen-overlay">
+        <h1 id="next-title">🌟 Level Complete!</h1>
+        <div id="next-content" style="max-width: 650px; font-size: 1.15rem; line-height: 1.6;"></div>
+    </div>
+
+    <!-- FAIL SCREEN -->
+    <div id="fail-screen" class="screen-overlay">
+        <h1 style="color: var(--error-red); font-size: 2.5rem;">❌ Level Failed!</h1>
+        <p id="fail-reason" style="font-size: 1.2rem; max-width: 600px;">You reached the mistake limit or topped out the grid. Review the chapter concepts and repeat this level!</p>
+        <button onclick="retryCurrentLevel()" style="background: var(--error-red);">Repeat This Level 🔄</button>
+    </div>
+
+    <!-- CERTIFICATE SCREEN -->
+    <div id="cert-screen" class="screen-overlay">
+        <div id="certificate">
+            <div class="cert-title">Certificate of Achievement</div>
+            <div class="cert-text">This certifies that</div>
+            <div id="cert-name" class="cert-name">Student Name</div>
+            <div class="cert-text">
+                has successfully completed the<br>
+                <b>Glencoe Biology (Chapters 1–7) Bio-Tetri-Drop Challenge</b><br>
+                demonstrating mastery across all 7 foundational chapters plus the high-speed Level 8 Synthesis Finale.
+            </div>
+
+            <div id="cert-time-badge" class="cert-badge-time">
+                ⏱️ Total Time Elapsed: <span id="cert-total-time">0m 0s</span>
+            </div>
+
+            <div id="score-table-placeholder"></div>
+            <div style="margin-top: 12px; font-size: 0.95rem; color: #666;">Date Completed: <span id="cert-date"></span></div>
+        </div>
+        <div class="instruction-box">
+            📸 <b>ACTION REQUIRED:</b> Take a full screenshot of this certificate showing your trials per level and total time, then submit it for class credit!
+        </div>
+        <button onclick="location.reload()" style="background: #1b4f72;">Restart Activity</button>
+    </div>
+
+    <script>
+        const levelData = {
+            1: {
+                title: "Level 1 (Ch. 1): The Study of Life",
+                desc: "Move each falling block into the matching Chapter 1 category bin before it lands!",
+                maxMistakes: 4,
+                speeds: { 1: 2000, 2: 1650, 3: 1350 },
+                speedLabel: "Pace: Standard",
+                columns: [
+                    { name: "Characteristics of Life" },
+                    { name: "Homeostasis & Adaptations" },
+                    { name: "Scientific Method & Hypotheses" },
+                    { name: "Controlled Experiments" },
+                    { name: "Data, SI Units & Graphs" },
+                    { name: "Theories, Peer Review & Ethics" }
+                ],
+                items: [
+                    { tier: 1, biome: 0, badge: "Traits of Life", clue: "All organisms are made of cells, reproduce, grow, use energy, and respond to stimuli." },
+                    { tier: 1, biome: 1, badge: "Homeostasis", clue: "Regulation of an organism's internal environment to maintain stable conditions." },
+                    { tier: 1, biome: 2, badge: "Hypothesis", clue: "A testable explanation of a natural situation based on observations and inferences." },
+                    { tier: 1, biome: 3, badge: "Control Group", clue: "Comparison group in an investigation that does not receive the experimental factor." },
+                    { tier: 2, biome: 4, badge: "Metric / SI Units", clue: "Standardized measurements using meters, liters, and grams for universal comparison." },
+                    { tier: 2, biome: 5, badge: "Scientific Theory", clue: "Explanation of a natural phenomenon supported by many observations and experiments." },
+                    { tier: 2, biome: 0, badge: "Cells & DNA", clue: "Basic structural units of life that pass hereditary genetic code to offspring." },
+                    { tier: 2, biome: 1, badge: "Adaptation", clue: "Inherited characteristic resulting from changes in a species over time that aids survival." },
+                    { tier: 3, biome: 2, badge: "Observation & Inquiry", clue: "Using the senses to gather information and pose testable scientific questions." },
+                    { tier: 3, biome: 3, badge: "Indep. vs. Dep. Var.", clue: "The factor tested by the investigator versus the responding factor measured as output." },
+                    { tier: 3, biome: 4, badge: "Quantitative Data", clue: "Numerical measurements versus descriptive qualitative observations." },
+                    { tier: 3, biome: 5, badge: "Peer Review & Ethics", clue: "Evaluating experimental procedures for safety, morality, and scientific validity." }
+                ]
+            },
+            2: {
+                title: "Level 2 (Ch. 2): Principles of Ecology",
+                desc: "Classify biotic/abiotic factors, trophic pyramids, symbiosis, and biogeochemical cycles.",
+                maxMistakes: 4,
+                speeds: { 1: 1900, 2: 1550, 3: 1280 },
+                speedLabel: "Pace: Steady",
+                columns: [
+                    { name: "Biotic & Abiotic Factors" },
+                    { name: "Ecological Hierarchy & Niche" },
+                    { name: "Symbiosis & Interactions" },
+                    { name: "Autotrophs & Heterotrophs" },
+                    { name: "Food Webs & 10% Pyramid" },
+                    { name: "Biogeochemical Cycles" }
+                ],
+                items: [
+                    { tier: 1, biome: 0, badge: "Biotic Factors", clue: "All living components of an environment, including plants, bacteria, fungi, and animals." },
+                    { tier: 1, biome: 1, badge: "Habitat vs. Niche", clue: "Where an organism lives compared to its functional role and resource use." },
+                    { tier: 1, biome: 2, badge: "Mutual & Commensal", clue: "Mutualism benefits both species; commensalism helps one without affecting the other." },
+                    { tier: 1, biome: 3, badge: "Autotrophs", clue: "Producers capturing sunlight or chemical energy to synthesize organic food molecules." },
+                    { tier: 2, biome: 4, badge: "10% Energy Rule", clue: "Roughly 10% of energy transfers up each trophic level while the rest exits as heat." },
+                    { tier: 2, biome: 5, badge: "Nitrogen Fixation", clue: "Bacteria convert atmospheric N2 into ammonia and nitrates usable by plants." },
+                    { tier: 2, biome: 0, badge: "Abiotic Factors", clue: "Nonliving physical influences such as sunlight, temperature, soil pH, and rainfall." },
+                    { tier: 2, biome: 1, badge: "Biosphere Levels", clue: "Organization from organism → population → community → ecosystem → biome → biosphere." },
+                    { tier: 3, biome: 2, badge: "Parasitism & Predation", clue: "One organism benefits at a host's expense, or captures and consumes prey." },
+                    { tier: 3, biome: 3, badge: "Decomposers", clue: "Detritivores and fungi/bacteria breaking down dead matter and returning nutrients." },
+                    { tier: 3, biome: 4, badge: "Food Webs", clue: "Interconnected feeding pathways illustrating complex energy flow in an ecosystem." },
+                    { tier: 3, biome: 5, badge: "Carbon & Water Cycles", clue: "Photosynthesis, respiration, evaporation, and precipitation recycling key matter." }
+                ]
+            },
+            3: {
+                title: "Level 3 (Ch. 3): Communities, Biomes, and Ecosystems",
+                desc: "Drop succession stages, limiting factors, terrestrial biomes, and aquatic zones into their bins.",
+                maxMistakes: 4,
+                speeds: { 1: 1800, 2: 1500, 3: 1220 },
+                speedLabel: "Pace: Moderate",
+                columns: [
+                    { name: "Limiting Factors & Tolerance" },
+                    { name: "Ecological Succession" },
+                    { name: "Forest & Grassland Biomes" },
+                    { name: "Tundra, Taiga & Desert" },
+                    { name: "Freshwater Ecosystems" },
+                    { name: "Estuaries & Marine Zones" }
+                ],
+                items: [
+                    { tier: 1, biome: 0, badge: "Limiting Factor", clue: "Any abiotic or biotic factor restricting the numbers, reproduction, or range of organisms." },
+                    { tier: 1, biome: 1, badge: "Primary Succession", clue: "Ecosystem formation on bare rock starting with pioneer species such as lichens." },
+                    { tier: 1, biome: 2, badge: "Tropical Rain Forest", clue: "Warm, wet biome supporting the greatest terrestrial species diversity on Earth." },
+                    { tier: 1, biome: 3, badge: "Tundra Permafrost", clue: "Treeless polar biome underlain by a permanently frozen layer of subsoil." },
+                    { tier: 2, biome: 4, badge: "Rivers & Lakes", clue: "Low-salinity inland ecosystems divided into littoral, limnetic, and profundal zones." },
+                    { tier: 2, biome: 5, badge: "Estuaries & Wetlands", clue: "Transitional zones where freshwater rivers meet and mix with salty ocean water." },
+                    { tier: 2, biome: 0, badge: "Range of Tolerance", clue: "Upper and lower environmental limits within which an organism can survive." },
+                    { tier: 2, biome: 1, badge: "Secondary Succession", clue: "Predictable community regrowth after a fire or flood where soil remains intact." },
+                    { tier: 3, biome: 2, badge: "Deciduous & Savanna", clue: "Shedding broad-leaved temperate trees vs. tropical grasslands with grazing herds." },
+                    { tier: 3, biome: 3, badge: "Desert & Boreal Forest", clue: "Biome where evaporation exceeds rain vs. northern evergreen coniferous taiga." },
+                    { tier: 3, biome: 4, badge: "Sediment & Current", clue: "Fast-flowing headwaters vs. still ponds enriched by dissolved oxygen near the surface." },
+                    { tier: 3, biome: 5, badge: "Photic & Abyssal Zones", clue: "Sunlit ocean surface layers versus deep, dark, high-pressure marine trenches." }
+                ]
+            },
+            4: {
+                title: "Level 4 (Ch. 4): Population Ecology",
+                desc: "Sort population dispersion, density factors, growth curves, and human demographic trends.",
+                maxMistakes: 3,
+                speeds: { 1: 1700, 2: 1420, 3: 1180 },
+                speedLabel: "Pace: Brisk",
+                columns: [
+                    { name: "Density, Dispersion & Range" },
+                    { name: "Density-Dependent Factors" },
+                    { name: "Density-Independent Factors" },
+                    { name: "Exponential & Logistic Growth" },
+                    { name: "Carrying Capacity & r/K" },
+                    { name: "Human Population Trends" }
+                ],
+                items: [
+                    { tier: 1, biome: 0, badge: "Dispersion Patterns", clue: "Whether individuals in a population are spaced uniformly, clumped, or randomly." },
+                    { tier: 1, biome: 1, badge: "Disease & Competition", clue: "Factors whose impact intensifies as crowding increases within a population." },
+                    { tier: 1, biome: 2, badge: "Weather & Disasters", clue: "Hurricanes, wildfires, and freezes that strike populations regardless of density." },
+                    { tier: 1, biome: 3, badge: "Exponential (J-Curve)", clue: "Rapid unrestricted growth proportional to population size following a lag phase." },
+                    { tier: 2, biome: 4, badge: "Carrying Capacity (K)", clue: "Maximum population size an environment can sustain indefinitely with available resources." },
+                    { tier: 2, biome: 5, badge: "Demography", clue: "Study of human population size, density, distribution, birth rates, and death rates." },
+                    { tier: 2, biome: 0, badge: "Population Density", clue: "Number of organisms of a single species per unit of area or volume." },
+                    { tier: 2, biome: 1, badge: "Predation & Parasites", clue: "Biotic interactions spreading faster through dense herds than scattered groups." },
+                    { tier: 3, biome: 2, badge: "Drought & Habitat Loss", clue: "Abiotic shifts or chemical spills limiting small and large populations equally." },
+                    { tier: 3, biome: 3, badge: "Logistic (S-Curve)", clue: "Growth model that slows and levels off as limited resources create resistance." },
+                    { tier: 3, biome: 4, badge: "r- vs. K-Strategists", clue: "Short-lived species producing many offspring vs. long-lived species giving heavy care." },
+                    { tier: 3, biome: 5, badge: "Age-Structure & Transition", clue: "Pre-reproductive bars and the shift from high to low birth/death rates." }
+                ]
+            },
+            5: {
+                title: "Level 5 (Ch. 5): Biodiversity and Conservation",
+                desc: "Match biodiversity types, extinction threats, biomagnification, and restoration strategies.",
+                maxMistakes: 3,
+                speeds: { 1: 1620, 2: 1360, 3: 1120 },
+                speedLabel: "Pace: Brisk",
+                columns: [
+                    { name: "Types of Biodiversity" },
+                    { name: "Value of Biodiversity" },
+                    { name: "Extinction & Habitat Loss" },
+                    { name: "Fragmentation & Pollution" },
+                    { name: "Overexploitation & Invasives" },
+                    { name: "Conservation & Restoration" }
+                ],
+                items: [
+                    { tier: 1, biome: 0, badge: "Genetic & Species Div.", clue: "Variety of heritable genes in a population plus total species richness in an area." },
+                    { tier: 1, biome: 1, badge: "Direct Economic Value", clue: "Dependence on wild organisms for food crops, timber, fibers, and medicines." },
+                    { tier: 1, biome: 2, badge: "Background vs. Mass", clue: "Gradual natural species loss vs. sudden global disappearance of many species." },
+                    { tier: 1, biome: 3, badge: "Edge Effect", clue: "Altered temperature, wind, and predator conditions along borders of split habitats." },
+                    { tier: 2, biome: 4, badge: "Overexploitation", clue: "Excessive hunting or harvesting of species faster than remaining members can reproduce." },
+                    { tier: 2, biome: 5, badge: "Hot Spots & Corridors", clue: "Protecting endemic-rich regions and linking isolated habitat fragments." },
+                    { tier: 2, biome: 0, badge: "Ecosystem Diversity", clue: "Variety of distinct habitats and biotic communities present across the biosphere." },
+                    { tier: 2, biome: 1, badge: "Indirect Services", clue: "Wetland flood protection, water filtration, and climate regulation by intact ecosystems." },
+                    { tier: 3, biome: 2, badge: "Habitat Destruction", clue: "Clearing forests or draining marshes—the primary driver of modern species loss." },
+                    { tier: 3, biome: 3, badge: "Biomagnification", clue: "Increasing concentration of persistent toxins in tissues at higher trophic levels." },
+                    { tier: 3, biome: 4, badge: "Introduced Species", clue: "Nonnative organisms outcompeting natives because natural predators are absent." },
+                    { tier: 3, biome: 5, badge: "Bioremediation", clue: "Using prokaryotes, fungi, or plants to detoxify contaminated soil and water." }
+                ]
+            },
+            6: {
+                title: "Level 6 (Ch. 6): Chemistry in Biology",
+                desc: "Classify atomic bonding, enzymes, water/pH chemistry, and the four biological macromolecules.",
+                maxMistakes: 3,
+                speeds: { 1: 1550, 2: 1300, 3: 1080 },
+                speedLabel: "Pace: Challenging",
+                columns: [
+                    { name: "Atoms, Ions & Bonds" },
+                    { name: "Reactions & Enzymes" },
+                    { name: "Water Polarity & pH" },
+                    { name: "Carbohydrates & Lipids" },
+                    { name: "Proteins & Amino Acids" },
+                    { name: "Nucleic Acids & Nucleotides" }
+                ],
+                items: [
+                    { tier: 1, biome: 0, badge: "Covalent vs. Ionic", clue: "Sharing pairs of valence electrons vs. electrical attraction between opposite ions." },
+                    { tier: 1, biome: 1, badge: "Enzymes & Active Site", clue: "Biological catalysts that lower activation energy by binding specific substrates." },
+                    { tier: 1, biome: 2, badge: "Polarity & H-Bonds", clue: "Unequal electron sharing in water driving cohesion, adhesion, and capillary action." },
+                    { tier: 1, biome: 3, badge: "Carbohydrates", clue: "Monosaccharides and polysaccharides (starch, glycogen, cellulose) built from C, H, O." },
+                    { tier: 2, biome: 4, badge: "Amino Acids & Peptides", clue: "20 monomers joined by peptide bonds to fold into functional 3D polypeptides." },
+                    { tier: 2, biome: 5, badge: "DNA & RNA", clue: "Information-storing macromolecules transmitting genetic instructions across generations." },
+                    { tier: 2, biome: 0, badge: "Isotopes & Subatomics", clue: "Atoms with identical proton counts but different numbers of neutrons." },
+                    { tier: 2, biome: 1, badge: "Activation Energy", clue: "Minimum energy input required for reactants to form chemical products." },
+                    { tier: 3, biome: 2, badge: "Acids, Bases & Buffers", clue: "Substances releasing H+ or OH- in solution versus mixtures resisting pH shifts." },
+                    { tier: 3, biome: 3, badge: "Lipids & Phospholipids", clue: "Hydrophobic fats, oils, and steroids storing long-term energy and forming membranes." },
+                    { tier: 3, biome: 4, badge: "Protein Structure", clue: "Primary-to-quaternary folding easily denatured by extreme heat or pH." },
+                    { tier: 3, biome: 5, badge: "Nucleotides & ATP", clue: "Subunits containing a 5-carbon sugar, phosphate group, and nitrogenous base." }
+                ]
+            },
+            7: {
+                title: "Level 7 (Ch. 7): Cellular Structure and Function",
+                desc: "Drop cell theory, membrane fluid mosaic, organelle functions, and transport mechanisms.",
+                maxMistakes: 3,
+                speeds: { 1: 1480, 2: 1240, 3: 1020 },
+                speedLabel: "Pace: Challenging",
+                columns: [
+                    { name: "Cell Theory & Microscopes" },
+                    { name: "Prokaryotes vs. Eukaryotes" },
+                    { name: "Plasma Membrane & Bilayer" },
+                    { name: "Nucleus, Protein & Energy" },
+                    { name: "Skeleton, Wall & Motility" },
+                    { name: "Passive vs. Active Transport" }
+                ],
+                items: [
+                    { tier: 1, biome: 0, badge: "Cell Theory", clue: "All living things are made of cells, life's basic unit, arising from existing cells." },
+                    { tier: 1, biome: 1, badge: "Prokaryotic Cells", clue: "Simpler cells lacking a membrane-bound nucleus and internal membrane organelles." },
+                    { tier: 1, biome: 2, badge: "Fluid Mosaic Model", clue: "Phospholipid bilayer with embedded proteins and cholesterol regulating entry." },
+                    { tier: 1, biome: 3, badge: "Mitochondria & Ribosomes", clue: "Organelles converting fuel into usable ATP and assembling protein chains." },
+                    { tier: 2, biome: 4, badge: "Cytoskeleton & Cilia", clue: "Microtubules and microfilaments supporting shape plus hair-like locomotion structures." },
+                    { tier: 2, biome: 5, badge: "Diffusion & Osmosis", clue: "Net passive movement of solutes or water across membranes without cellular ATP." },
+                    { tier: 2, biome: 0, badge: "Light vs. Electron Scope", clue: "Compound lenses magnifying whole cells vs. electron beams revealing fine ultrastructure." },
+                    { tier: 2, biome: 1, badge: "Eukaryotic Cells", clue: "Compartmentalized cells housing DNA inside a true double-membraned nucleus." },
+                    { tier: 3, biome: 2, badge: "Selective Permeability", clue: "Membrane property allowing specific molecules to cross while blocking others." },
+                    { tier: 3, biome: 3, badge: "Golgi, ER & Chloroplasts", clue: "Membrane systems packaging proteins, making lipids, and capturing solar energy." },
+                    { tier: 3, biome: 4, badge: "Cell Wall", clue: "Rigid protective layer outside plant, algal, and fungal plasma membranes." },
+                    { tier: 3, biome: 5, badge: "Active & Bulk Transport", clue: "ATP-powered pumps, endocytosis, and exocytosis moving cargo against gradients." }
+                ]
+            },
+            8: {
+                title: "Level 8 (GRAND FINALE): Rapid Synthesis — Chapters 1 to 7",
+                desc: "FAST & DEMANDING! Sort 21 rapid-fire blocks from ALL 7 chapters into the correct Chapter bin. Only 3 mistakes allowed!",
+                maxMistakes: 3,
+                isFinale: true,
+                speeds: { 1: 1050, 2: 840, 3: 680 },
+                speedLabel: "⚡ SPEED: HIGH / DEMANDING",
+                columns: [
+                    { name: "Ch 1: Study of Life" },
+                    { name: "Ch 2: Principles of Ecology" },
+                    { name: "Ch 3: Biomes & Ecosystems" },
+                    { name: "Ch 4: Population Ecology" },
+                    { name: "Ch 5: Biodiversity" },
+                    { name: "Ch 6: Chemistry in Biology" },
+                    { name: "Ch 7: Cell Structure" }
+                ],
+                items: [
+                    // Tier 1 (7 blocks, 1 from each chapter — 1050ms)
+                    { tier: 1, biome: 0, badge: "Controlled Experiment", clue: "Independent variable, dependent variable, and a comparison control group." },
+                    { tier: 1, biome: 1, badge: "10% Energy & N-Cycle", clue: "Only ~10% of energy moves up each trophic level; bacteria fix atmospheric N2." },
+                    { tier: 1, biome: 2, badge: "Primary & Secondary", clue: "Succession starting on bare rock with lichens versus regrowth on intact soil." },
+                    { tier: 1, biome: 3, badge: "J/S Curves & Capacity", clue: "Exponential growth versus logistic growth leveling off at carrying capacity (K)." },
+                    { tier: 1, biome: 4, badge: "Fragmentation & Biomag", clue: "Edge effects in split habitats plus rising toxin concentration up food chains." },
+                    { tier: 1, biome: 5, badge: "Enzymes & Substrates", clue: "Protein catalysts that lower activation energy by binding reactants at an active site." },
+                    { tier: 1, biome: 6, badge: "Fluid Mosaic Membrane", clue: "Selectively permeable phospholipid bilayer studded with transport proteins." },
+
+                    // Tier 2 (7 blocks — 840ms)
+                    { tier: 2, biome: 0, badge: "Homeostasis & Traits", clue: "Maintaining stable internal conditions alongside inherited evolutionary adaptations." },
+                    { tier: 2, biome: 1, badge: "Symbiosis & Niche", clue: "Mutualism, commensalism, parasitism, and an organism's functional ecological role." },
+                    { tier: 2, biome: 2, badge: "Terrestrial Biomes", clue: "Permafrost tundra, coniferous taiga, desert, savanna, and tropical rain forest." },
+                    { tier: 2, biome: 3, badge: "Density Growth Limits", clue: "Density-dependent disease/competition vs. density-independent hurricanes and freezes." },
+                    { tier: 2, biome: 4, badge: "Extinction & Hot Spots", clue: "Background vs. mass extinction, endemic hot spots, and protective habitat corridors." },
+                    { tier: 2, biome: 5, badge: "Water Polarity & pH", clue: "Hydrogen bonding driving cohesion/adhesion alongside acids, bases, and buffers." },
+                    { tier: 2, biome: 6, badge: "Prokaryote vs. Organelles", clue: "Cells lacking a nucleus versus eukaryotes with mitochondria, Golgi, and ribosomes." },
+
+                    // Tier 3 (7 blocks — 680ms)
+                    { tier: 3, biome: 0, badge: "Theory & SI Units", clue: "Well-supported scientific explanation backed by peer review and metric data." },
+                    { tier: 3, biome: 1, badge: "Autotroph & Detritivore", clue: "Producers capturing sunlight versus consumers and decomposers recycling matter." },
+                    { tier: 3, biome: 2, badge: "Estuaries & Ocean Zones", clue: "Fresh-salt river mouths plus intertidal, photic, and abyssal marine zones." },
+                    { tier: 3, biome: 3, badge: "r/K & Demography", clue: "r- vs. K-strategists and human demographic transition age-structure graphs." },
+                    { tier: 3, biome: 4, badge: "Bioremediation", clue: "Detoxifying polluted soils with prokaryotes or controlling pests via biological augmentation." },
+                    { tier: 3, biome: 5, badge: "4 Macromolecules", clue: "Carbohydrates, hydrophobic lipids, amino-acid proteins, and nucleotide nucleic acids." },
+                    { tier: 3, biome: 6, badge: "Osmosis & Active Pumps", clue: "Passive water movement across membranes vs. ATP-driven pumps and endocytosis." }
+                ]
+            }
+        };
+
+        let levelScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 };
+        let levelTrials = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 };
+        let levelTimes = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 };
+        let completedLevels = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false };
+
+        let studentName = "";
+        let currentLevel = 1;
+        let score = 0;
+        let mistakes = 0;
+        let currentMaxMistakes = 4;
+        let levelStartTime = 0;
+        let gameStartTime = 0;
+
+        let tetrisState = null;
+        let tetrisTimer = null;
+        let levelKeyHandler = null;
+
+        function cleanupLevelRuntime() {
+            if (tetrisTimer) {
+                clearTimeout(tetrisTimer);
+                tetrisTimer = null;
+            }
+            if (levelKeyHandler) {
+                window.removeEventListener('keydown', levelKeyHandler);
+                levelKeyHandler = null;
+            }
+            tetrisState = null;
+        }
+
+        function formatTimeMinutes(totalSecs) {
+            const m = Math.floor(totalSecs / 60);
+            const s = totalSecs % 60;
+            return `${m}m ${s}s`;
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function beginGame() {
+            const input = document.getElementById('student-name-input');
+            const val = input ? input.value.trim() : "";
+            if (val === "") {
+                alert("Please enter your First Name and Last Initial to begin!");
+                if (input) input.focus();
+                return;
+            }
+            studentName = val;
+            gameStartTime = Date.now();
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'flex';
+            document.getElementById('mistake-counter').style.display = 'block';
+            startLevel(1);
+        }
+
+        function retryCurrentLevel() {
+            document.getElementById('fail-screen').style.display = 'none';
+            startLevel(currentLevel);
+        }
+
+        function startLevel(lvl) {
+            cleanupLevelRuntime();
+            document.getElementById('next-level-screen').style.display = 'none';
+            document.getElementById('fail-screen').style.display = 'none';
+
+            currentLevel = lvl;
+            score = 0;
+            mistakes = 0;
+            currentMaxMistakes = levelData[lvl].maxMistakes;
+            levelTrials[lvl]++;
+            levelStartTime = Date.now();
+
+            document.getElementById('mistake-counter').innerText = `Mistakes: 0 / ${currentMaxMistakes}`;
+            document.getElementById('level-title').innerText = levelData[lvl].title;
+            document.getElementById('level-desc').innerHTML = levelData[lvl].desc;
+            document.getElementById('score').innerText = "0";
+            document.getElementById('total').innerText = levelData[lvl].items.length;
+            document.getElementById('trial-num').innerText = levelTrials[lvl];
+
+            const speedPill = document.getElementById('speed-pill');
+            speedPill.innerText = levelData[lvl].speedLabel;
+            if (levelData[lvl].isFinale) {
+                speedPill.classList.add('fast-mode');
+            } else {
+                speedPill.classList.remove('fast-mode');
+            }
+
+            document.getElementById('game-area').innerHTML = "";
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            renderTetrisLevel(lvl);
+        }
+
+        function renderTetrisLevel(lvl) {
+            const cfg = levelData[lvl];
+            const area = document.getElementById('game-area');
+
+            const COLS = cfg.columns.length;
+            const ROWS = 10;
+            const board = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => null));
+
+            const tier1 = shuffle(cfg.items.filter(it => it.tier === 1));
+            const tier2 = shuffle(cfg.items.filter(it => it.tier === 2));
+            const tier3 = shuffle(cfg.items.filter(it => it.tier === 3));
+            const queue = [...tier1, ...tier2, ...tier3];
+
+            tetrisState = {
+                cfg,
+                COLS,
+                ROWS,
+                board,
+                queue,
+                piece: null,
+                paused: false,
+                statusText: cfg.isFinale
+                    ? '🔥 FINALE ACTIVE: Fast drops & 7 Chapter bins! Move left/right and drop carefully!'
+                    : 'Move the falling block left or right to match its category bin!'
+            };
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'tetris-wrapper';
+            wrapper.innerHTML = `
+                <div class="tetris-clue-banner ${cfg.isFinale ? 'finale-banner' : ''}">
+                    <div class="tetris-clue-label">${cfg.isFinale ? '⚡ Rapid Synthesis Block (Chapters 1–7)' : 'Incoming Glencoe Biology Block'}</div>
+                    <div id="tetris-clue-text" class="tetris-clue-text"></div>
+                </div>
+                <div id="tetris-status-bar" class="tetris-status-bar"></div>
+                <div class="tetris-stage">
+                    <div id="tetris-grid" class="tetris-grid" style="grid-template-columns: repeat(${COLS}, 1fr);"></div>
+                    <div id="tetris-bins" class="tetris-bins" style="grid-template-columns: repeat(${COLS}, 1fr);">
+                        ${cfg.columns.map((col, idx) => `
+                            <div class="t-bin bin-${idx}" id="t-bin-${idx}">${col.name}</div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="tetris-controls">
+                    <button type="button" class="t-ctrl-btn" onclick="tetrisMove(0, -1)">◀ Left</button>
+                    <button type="button" class="t-ctrl-btn" onclick="tetrisMove(0, 1)">▶ Right</button>
+                    <button type="button" class="t-ctrl-btn" onclick="tetrisMove(1, 0)">▼ Down</button>
+                    <button type="button" class="t-ctrl-btn drop-btn" onclick="tetrisHardDrop()">⏬ Drop Now</button>
+                    <button type="button" class="t-ctrl-btn" id="tetris-pause-btn" onclick="tetrisTogglePause()">⏸ Pause</button>
+                </div>
+                <div class="tetris-legend">
+                    <b>Controls:</b> ← / → or A / D Move &nbsp;|&nbsp; ↓ or S Soft Drop &nbsp;|&nbsp; Spacebar Instant Drop &nbsp;|&nbsp; P Pause
+                </div>
+            `;
+            area.appendChild(wrapper);
+
+            levelKeyHandler = (e) => {
+                if (!tetrisState) return;
+                if (document.getElementById('fail-screen').style.display === 'flex') return;
+                if (document.getElementById('next-level-screen').style.display === 'flex') return;
+
+                if (['ArrowLeft', 'ArrowRight', 'ArrowDown', ' '].includes(e.key)) {
+                    e.preventDefault();
+                }
+
+                if (e.key === 'p' || e.key === 'P') {
+                    tetrisTogglePause();
+                    return;
+                }
+
+                if (tetrisState.paused) return;
+
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') tetrisMove(0, -1);
+                else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') tetrisMove(0, 1);
+                else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') tetrisMove(1, 0);
+                else if (e.key === ' ') tetrisHardDrop();
+            };
+            window.addEventListener('keydown', levelKeyHandler);
+
+            tetrisSpawnNext();
+
+            const scheduleTetrisTick = () => {
+                if (!tetrisState) return;
+                const tier = tetrisState.piece ? tetrisState.piece.item.tier : 2;
+                const delay = tetrisState.cfg.speeds[tier] || 1300;
+                tetrisTimer = setTimeout(() => {
+                    if (!tetrisState) return;
+                    if (!tetrisState.paused) {
+                        tetrisTick();
+                    }
+                    scheduleTetrisTick();
+                }, delay);
+            };
+            scheduleTetrisTick();
+        }
+
+        function tetrisSpawnNext() {
+            if (!tetrisState) return;
+            if (tetrisState.queue.length === 0) return;
+
+            const item = tetrisState.queue.shift();
+            const cells = [{
+                dr: 0,
+                dc: 0,
+                isCore: true,
+                label: item.badge
+            }];
+
+            const candidates = tetrisState.COLS === 7
+                ? [3, 2, 4, 1, 5, 0, 6]
+                : [2, 3, 1, 4, 0, 5];
+
+            let spawnPos = null;
+            for (const c of candidates) {
+                if (tetrisFits(0, c, cells)) {
+                    spawnPos = { r: 0, c };
+                    break;
+                }
+            }
+
+            if (!spawnPos) {
+                triggerLevelFail("The board topped out before you cleared all blocks! Repeat this level and clear rows cleanly.");
+                return;
+            }
+
+            tetrisState.piece = {
+                item,
+                r: spawnPos.r,
+                c: spawnPos.c,
+                cells
+            };
+            tetrisRender();
+        }
+
+        function tetrisFits(baseR, baseC, cells) {
+            const { ROWS, COLS, board } = tetrisState;
+            for (const cell of cells) {
+                const rr = baseR + cell.dr;
+                const cc = baseC + cell.dc;
+                if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS) return false;
+                if (board[rr][cc] !== null) return false;
+            }
+            return true;
+        }
+
+        function tetrisMove(dr, dc) {
+            if (!tetrisState || !tetrisState.piece || tetrisState.paused) return false;
+            const p = tetrisState.piece;
+            if (tetrisFits(p.r + dr, p.c + dc, p.cells)) {
+                p.r += dr;
+                p.c += dc;
+                tetrisRender();
+                return true;
+            } else if (dr > 0) {
+                tetrisLockPiece();
+            }
+            return false;
+        }
+
+        function tetrisHardDrop() {
+            if (!tetrisState || !tetrisState.piece || tetrisState.paused) return;
+            const p = tetrisState.piece;
+            while (tetrisFits(p.r + 1, p.c, p.cells)) {
+                p.r++;
+            }
+            tetrisLockPiece();
+        }
+
+        function tetrisTick() {
+            if (!tetrisState || !tetrisState.piece) return;
+            tetrisMove(1, 0);
+        }
+
+        function tetrisTogglePause() {
+            if (!tetrisState) return;
+            tetrisState.paused = !tetrisState.paused;
+            const btn = document.getElementById('tetris-pause-btn');
+            if (btn) btn.innerText = tetrisState.paused ? '▶ Resume' : '⏸ Pause';
+            tetrisState.statusText = tetrisState.paused ? '⏸ Game Paused' : '▶ Resumed!';
+            tetrisRender();
+        }
+
+        function tetrisLockPiece() {
+            if (!tetrisState || !tetrisState.piece) return;
+            const { board, ROWS, COLS, piece } = tetrisState;
+            const landedCol = piece.c;
+            const isMatch = landedCol === piece.item.biome;
+
+            if (isMatch) {
+                board[piece.r][piece.c] = {
+                    label: piece.item.badge,
+                    cls: `locked-${piece.item.biome}`
+                };
+
+                score++;
+                document.getElementById('score').innerText = score;
+
+                let clearedCount = 0;
+                for (let r = ROWS - 1; r >= 0; r--) {
+                    if (board[r].every(cell => cell !== null)) {
+                        board.splice(r, 1);
+                        board.unshift(Array.from({ length: COLS }, () => null));
+                        clearedCount++;
+                        r++;
+                    }
+                }
+
+                tetrisState.statusText = clearedCount > 0
+                    ? `⚡ TETRIS LINE CLEAR! (${clearedCount} row${clearedCount > 1 ? 's' : ''} cleared) — Matched ${tetrisState.cfg.columns[landedCol].name}!`
+                    : `✅ Matched into ${tetrisState.cfg.columns[landedCol].name}!`;
+
+                tetrisState.piece = null;
+                tetrisRender();
+
+                if (score === tetrisState.cfg.items.length) {
+                    levelScores[currentLevel] = score;
+                    levelTimes[currentLevel] = Math.max(1, Math.floor((Date.now() - levelStartTime) / 1000));
+                    completedLevels[currentLevel] = true;
+                    cleanupLevelRuntime();
+                    setTimeout(() => handleLevelCompletion(), 350);
+                    return;
+                }
+
+                tetrisSpawnNext();
+            } else {
+                mistakes++;
+                document.getElementById('mistake-counter').innerText = `Mistakes: ${mistakes} / ${currentMaxMistakes}`;
+
+                board[piece.r][piece.c] = {
+                    label: '✕',
+                    cls: 'locked-rubble'
+                };
+
+                tetrisState.queue.push(piece.item);
+                tetrisState.statusText = `❌ Wrong bin (${tetrisState.cfg.columns[landedCol].name})! Error rubble locked — block re-queued.`;
+                tetrisState.piece = null;
+                tetrisRender();
+
+                if (mistakes >= currentMaxMistakes) {
+                    triggerLevelFail(`You reached the mistake limit (${currentMaxMistakes} mistakes) on Level ${currentLevel}. Review this chapter and repeat the level!`);
+                    return;
+                }
+
+                tetrisSpawnNext();
+            }
+        }
+
+        function triggerLevelFail(reasonText) {
+            cleanupLevelRuntime();
+            document.getElementById('fail-reason').innerText = reasonText;
+            setTimeout(() => {
+                document.getElementById('fail-screen').style.display = 'flex';
+            }, 250);
+        }
+
+        function tetrisRender() {
+            if (!tetrisState) return;
+            const { ROWS, COLS, board, piece, statusText } = tetrisState;
+            const gridEl = document.getElementById('tetris-grid');
+            if (!gridEl) return;
+
+            if (piece) {
+                document.getElementById('tetris-clue-text').innerText = piece.item.clue;
+            }
+            document.getElementById('tetris-status-bar').innerText = statusText || '';
+
+            let ghostR = piece ? piece.r : -1;
+            let targetCol = -1;
+            const activeMap = {};
+            const ghostMap = {};
+
+            if (piece) {
+                while (tetrisFits(ghostR + 1, piece.c, piece.cells)) {
+                    ghostR++;
+                }
+                targetCol = piece.c;
+                ghostMap[`${ghostR},${piece.c}`] = piece.cells[0];
+                activeMap[`${piece.r},${piece.c}`] = piece.cells[0];
+            }
+
+            for (let c = 0; c < COLS; c++) {
+                const binEl = document.getElementById(`t-bin-${c}`);
+                if (binEl) {
+                    if (c === targetCol) binEl.classList.add('bin-targeted');
+                    else binEl.classList.remove('bin-targeted');
+                }
+            }
+
+            gridEl.innerHTML = '';
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const div = document.createElement('div');
+                    const key = `${r},${c}`;
+                    const active = activeMap[key];
+                    const ghost = ghostMap[key];
+                    const locked = board[r][c];
+
+                    if (active) {
+                        div.className = 't-cell active-core';
+                        div.innerText = active.label;
+                    } else if (locked) {
+                        div.className = `t-cell ${locked.cls}`;
+                        div.innerText = locked.label;
+                    } else if (ghost) {
+                        div.className = 't-cell col-beam ghost';
+                    } else if (c === targetCol) {
+                        div.className = 't-cell col-beam';
+                    } else {
+                        div.className = 't-cell';
+                    }
+                    gridEl.appendChild(div);
+                }
+            }
+        }
+
+        function handleLevelCompletion() {
+            cleanupLevelRuntime();
+            const nextScreen = document.getElementById('next-level-screen');
+            const nextTitle = document.getElementById('next-title');
+            const nextContent = document.getElementById('next-content');
+
+            if (currentLevel < 7) {
+                const nextLvl = currentLevel + 1;
+                nextTitle.innerText = `🌟 Level ${currentLevel} Complete!`;
+                nextContent.innerHTML = `
+                    <p>Great work clearing <b>${levelData[currentLevel].title}</b> in ${levelTrials[currentLevel]} trial${levelTrials[currentLevel] > 1 ? 's' : ''} (${levelTimes[currentLevel]}s)!</p>
+                    <p>Up Next: <b>${levelData[nextLvl].title}</b></p>
+                    <p><b style="color: #ffcc80;">Mistake Limit: ${levelData[nextLvl].maxMistakes} mistakes | ${levelData[nextLvl].speedLabel}</b></p>
+                    <button onclick="startLevel(${nextLvl})">Start Level ${nextLvl} ➡️</button>
+                `;
+            } else if (currentLevel === 7) {
+                nextTitle.innerText = "🔥 All 7 Chapter Levels Cleared!";
+                nextContent.innerHTML = `
+                    <p>You conquered Chapters 1 through 7! Now face the ultimate test:</p>
+                    <p style="font-size:1.25rem; color:#ffcc80;"><b>LEVEL 8 GRAND FINALE: Rapid Synthesis (Ch. 1–7)</b></p>
+                    <p>7 Chapter Bins &bull; 21 Rapid-Fire Blocks &bull; High Drop Speeds &bull; <b>Only 3 Mistakes Allowed!</b></p>
+                    <button onclick="startLevel(8)" style="background:#c0392b;">Enter Level 8 Finale ⚡</button>
+                `;
+            } else {
+                showCertificate();
+                return;
+            }
+            nextScreen.style.display = 'flex';
+        }
+
+        function showCertificate() {
+            const allDone = Object.values(completedLevels).every(val => val === true);
+            if (!allDone) {
+                alert("Access Denied: You must complete all 8 levels to earn your certificate!");
+                startLevel(1);
+                return;
+            }
+
+            const totalElapsedSecs = Math.max(1, Math.floor((Date.now() - gameStartTime) / 1000));
+            const formattedTotalTime = formatTimeMinutes(totalElapsedSecs);
+
+            document.getElementById('main-content').style.display = 'none';
+            document.getElementById('mistake-counter').style.display = 'none';
+            document.getElementById('cert-screen').style.display = 'flex';
+            document.getElementById('certificate').style.display = 'block';
+            document.getElementById('cert-name').innerText = studentName;
+            document.getElementById('cert-date').innerText = new Date().toLocaleDateString();
+            document.getElementById('cert-total-time').innerText = formattedTotalTime;
+
+            let totalPossible = 0;
+            let totalEarned = 0;
+            let totalTrialsSum = 0;
+
+            for (let i = 1; i <= 8; i++) {
+                totalPossible += levelData[i].items.length;
+                totalEarned += levelScores[i] || 0;
+                totalTrialsSum += levelTrials[i] || 1;
+            }
+            const percentage = Math.round((totalEarned / totalPossible) * 100);
+
+            let tableHtml = `
+                <div style="margin: 12px 0; color: #444;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.95rem; margin-bottom: 10px;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid #b8860b;">
+                                <th style="padding: 7px; text-align: left;">Level &amp; Chapter</th>
+                                <th style="padding: 7px; text-align: center;">Score</th>
+                                <th style="padding: 7px; text-align: center;">Trials</th>
+                                <th style="padding: 7px; text-align: center;">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            for (let i = 1; i <= 8; i++) {
+                const possible = levelData[i].items.length;
+                tableHtml += `
+                    <tr style="border-bottom: 1px solid #ddd;">
+                        <td style="padding: 6px; text-align: left;">${levelData[i].title}</td>
+                        <td style="padding: 6px; text-align: center; font-weight: bold;">${levelScores[i]}/${possible}</td>
+                        <td style="padding: 6px; text-align: center; font-weight: bold;">${levelTrials[i]}</td>
+                        <td style="padding: 6px; text-align: center;">${levelTimes[i]}s</td>
+                    </tr>
+                `;
+            }
+            tableHtml += `
+                        <tr style="border-top: 2px solid #b8860b; font-weight: bold; background: #fafafa;">
+                            <td style="padding: 7px; text-align: left;">Cumulative Summary (All 8 Levels)</td>
+                            <td style="padding: 7px; text-align: center; color: var(--accent-blue);">${totalEarned}/${totalPossible}</td>
+                            <td style="padding: 7px; text-align: center; color: var(--accent-blue);">${totalTrialsSum} total trials</td>
+                            <td style="padding: 7px; text-align: center; color: var(--accent-blue);">${formattedTotalTime}</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="font-size: 1.65rem; font-weight: bold; color: #b8860b; margin-bottom: 10px;">
+                    Overall Mastery Score: ${percentage}%
+                </div>
+            `;
+
+            document.getElementById('score-table-placeholder').innerHTML = tableHtml;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const startBtn = document.getElementById('start-btn');
+            if (startBtn) {
+                startBtn.onclick = beginGame;
+            }
+        });
+    </script>
+</body>
+</html>
